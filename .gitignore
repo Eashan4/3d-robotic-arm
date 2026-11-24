@@ -1,0 +1,21 @@
+# dependencies / environments
+node_modules/
+venv/
+.venv/
+# secrets
+.env*
+!.env.example
+*.pem
+*.key
+# OS / editor
+.DS_Store
+# build outputs
+build/
+dist/
+*.bin
+*.elf
+# personal / course documents (contain names and registration numbers)
+LLL_Report_Format.docx
+Robotic_Arm_LLL_Report.*
+Robotic_Arm_One_Page_Writeup.*
+image.png
