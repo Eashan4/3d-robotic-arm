@@ -155,10 +155,10 @@ function bump(i,d){if(playing||!EN[i])return;a[i]=cl(a[i]+d,i);dirty=true}
 const sync=s=>{a=[1,2,3,4].map(i=>+s[i]);show()};
 function halt(){playing=false;dirty=false;quiet(api("/stop").then(poll).then(sync))}
 
-// state: "moving,base,shoulder,elbow,claw,ir1,ir2"
+// state: "moving,base,shoulder,elbow,claw,ir1,ir2,light"
 function poll(){return api("/st").then(t=>{const s=t.split(",");
   [5,6].forEach((k,i)=>{const h=s[k]=="1";$("ir"+i).className=h?"hit":"";$("ir"+i).textContent=h?"Object":"Clear"});
-  return s})}
+  lampShow(+s[7]);return s})}
 async function idle(){while(playing){await sleep(120);if((await poll())[0]=="0")return}}
 
 function mode(m){document.body.dataset.m=m;$("tj").classList.toggle("on",m=="joy");$("tb").classList.toggle("on",m=="btn");
@@ -204,12 +204,12 @@ $("spd").onchange=()=>quiet(api("/spd?v="+spd*2));
 // ---- camera: video comes straight from the camera board, not through this page's server ----
 const cam=$("cam");let boot="",fails=0,lit=false;
 function lampShow(v){lit=!!v;$("lb").textContent=lit?"Light on":"Light off";$("lb").className=lit?"on":"";$("lb").setAttribute("aria-pressed",lit);$("beam").setAttribute("opacity",lit?.6:0)}
-const lampSet=v=>quiet(get("http://"+CAM+"/light?v="+v,3000).then(()=>lampShow(v)));   // LEDs are on the camera board
+const lampSet=v=>{get("http://"+CAM+"/light?v="+v,3000).catch(()=>{});return quiet(api("/light?v="+v).then(()=>lampShow(v)))};   // relay on this board, plus the camera board's LED pin if it is there
 function video(on){if(on){cam.src="http://"+CAM+":81/stream?"+Date.now();$("cs").textContent=""}else{boot="";cam.removeAttribute("src")}}
 async function camPoll(){
-  if(!document.hidden)try{const[id,size,lamp]=(await get("http://"+CAM+"/info",2500)).split(",");fails=0;
+  if(!document.hidden)try{const[id,size]=(await get("http://"+CAM+"/info",2500)).split(",");fails=0;
     pick("[data-q]",document.querySelector("[data-q='"+size+"']"));
-    lampShow(+lamp);if(id!=boot){boot=id;video(1)}}
+    if(id!=boot){boot=id;video(1)}}
   catch(e){if(++fails>1){video(0);$("cs").textContent="No camera yet. Check that the camera board has power. It reconnects by itself."}}
   setTimeout(camPoll,2000)}
 cam.onerror=()=>{if(cam.hasAttribute("src")){video(0);$("cs").textContent="Reconnecting to camera"}};
