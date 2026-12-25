@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 720" font-family="Helvetica,Arial,sans-serif" font-size="15"><rect width="1240" height="720" fill="#fff"/>
+<text x="30" y="36" text-anchor="start" fill="#14302c" font-size="22" font-weight="700">Robotic arm and ESP32-CAM wiring</text>
+<polyline points="150,110 1200,110" fill="none" stroke="#c62f1c" stroke-width="5"/>
+<polyline points="30,640 1200,640" fill="none" stroke="#222" stroke-width="5"/>
+<text x="330" y="98" text-anchor="start" fill="#c62f1c" font-size="15" font-weight="700">+5 V rail</text>
+<text x="330" y="664" text-anchor="start" fill="#222" font-size="15" font-weight="700">GND rail (every ground joins here)</text>
+<rect x="20" y="190" width="130" height="90" rx="8" fill="#edf2ee" stroke="#12403a" stroke-width="2"/>
+<text x="85.0" y="233.0" text-anchor="middle" fill="#14302c" font-size="15" font-weight="700">5 V supply</text>
+<text x="85.0" y="253.0" text-anchor="middle" fill="#4c655f" font-size="13">5 A, regulated</text>
+<polyline points="60,190 60,110 95,110" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<polyline points="95,110 130,88" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<polyline points="130,110 150,110" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<circle cx="95" cy="110" r="5" fill="#c62f1c"/>
+<circle cx="130" cy="110" r="5" fill="#c62f1c"/>
+<text x="66" y="72" text-anchor="start" fill="#14302c" font-size="15" font-weight="700">On/off switch</text>
+<polyline points="60,280 60,640" fill="none" stroke="#222" stroke-width="3"/>
+<text x="68" y="182" text-anchor="start" fill="#c62f1c" font-size="15" font-weight="700">+</text>
+<text x="68" y="298" text-anchor="start" fill="#14302c" font-size="15" font-weight="700">−</text>
+<rect x="180" y="440" width="150" height="80" rx="8" fill="#edf2ee" stroke="#12403a" stroke-width="2"/>
+<text x="255.0" y="478.0" text-anchor="middle" fill="#14302c" font-size="15" font-weight="700">4 servos</text>
+<text x="255.0" y="498.0" text-anchor="middle" fill="#4c655f" font-size="13">MG90S</text>
+<rect x="200" y="220" width="170" height="150" rx="8" fill="#edf2ee" stroke="#12403a" stroke-width="2"/>
+<text x="285.0" y="293.0" text-anchor="middle" fill="#14302c" font-size="15" font-weight="700">PCA9685</text>
+<text x="285.0" y="313.0" text-anchor="middle" fill="#4c655f" font-size="13">servo driver</text>
+<polyline points="230,110 230,220" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<circle cx="230" cy="110" r="5" fill="#c62f1c"/>
+<text x="238" y="214" text-anchor="start" fill="#14302c" font-size="15" font-weight="700">V+</text>
+<polyline points="350,370 350,640" fill="none" stroke="#222" stroke-width="3"/>
+<circle cx="350" cy="640" r="5" fill="#222"/>
+<text x="357" y="388" text-anchor="start" fill="#14302c" font-size="15" font-weight="700">GND</text>
+<polyline points="215,370 215,440" fill="none" stroke="#7a5cc0" stroke-width="2"/>
+<polyline points="241,370 241,440" fill="none" stroke="#7a5cc0" stroke-width="2"/>
+<polyline points="267,370 267,440" fill="none" stroke="#7a5cc0" stroke-width="2"/>
+<polyline points="293,370 293,440" fill="none" stroke="#7a5cc0" stroke-width="2"/>
+<text x="180" y="540" text-anchor="start" fill="#14302c" font-size="13">CH0 base, CH1 shoulder,</text>
+<text x="180" y="557" text-anchor="start" fill="#14302c" font-size="13">CH2 elbow, CH3 claw</text>
+<polyline points="280,110 280,150" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<polyline points="264,150 296,150" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="264,160 296,160" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="280,160 280,180" fill="none" stroke="#222" stroke-width="3"/>
+<circle cx="280" cy="110" r="5" fill="#c62f1c"/>
+<text x="302" y="160" text-anchor="start" fill="#14302c" font-size="13">1000 µF to GND</text>
+<rect x="520" y="220" width="170" height="260" rx="8" fill="#edf2ee" stroke="#12403a" stroke-width="2"/>
+<text x="605.0" y="348.0" text-anchor="middle" fill="#14302c" font-size="15" font-weight="700">ESP32</text>
+<text x="605.0" y="368.0" text-anchor="middle" fill="#4c655f" font-size="13">Type-C, arm control</text>
+<polyline points="600,110 600,220" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<circle cx="600" cy="110" r="5" fill="#c62f1c"/>
+<text x="608" y="214" text-anchor="start" fill="#14302c" font-size="15" font-weight="700">5V / VIN</text>
+<polyline points="600,480 600,640" fill="none" stroke="#222" stroke-width="3"/>
+<circle cx="600" cy="640" r="5" fill="#222"/>
+<text x="608" y="498" text-anchor="start" fill="#14302c" font-size="15" font-weight="700">GND</text>
+<polyline points="370,250 520,250" fill="none" stroke="#d97a00" stroke-width="3"/>
+<text x="377" y="243" text-anchor="start" fill="#14302c" font-size="13" font-weight="700">VCC</text>
+<text x="514" y="243" text-anchor="end" fill="#14302c" font-size="13" font-weight="700">3V3</text>
+<polyline points="370,290 520,290" fill="none" stroke="#1f6fd1" stroke-width="3"/>
+<text x="377" y="283" text-anchor="start" fill="#14302c" font-size="13" font-weight="700">SDA</text>
+<text x="514" y="283" text-anchor="end" fill="#14302c" font-size="13" font-weight="700">GPIO21</text>
+<polyline points="370,330 520,330" fill="none" stroke="#0a8f5b" stroke-width="3"/>
+<text x="377" y="323" text-anchor="start" fill="#14302c" font-size="13" font-weight="700">SCL</text>
+<text x="514" y="323" text-anchor="end" fill="#14302c" font-size="13" font-weight="700">GPIO22</text>
+<polyline points="840,110 840,150" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<circle cx="840" cy="110" r="5" fill="#c62f1c"/>
+<path d="M826 150h28l-14 22z" fill="#222"/>
+<polyline points="826,174 854,174" fill="none" stroke="#222" stroke-width="3"/>
+<text x="862" y="168" text-anchor="start" fill="#14302c" font-size="13" font-weight="700">1N4007 diode</text>
+<polyline points="840,174 840,210" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<polyline points="800,210 880,210" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<polyline points="800,210 800,230" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<circle cx="800" cy="252" r="22" fill="#f2a516" stroke="#12403a" stroke-width="2"/>
+<text x="800" y="257" text-anchor="middle" fill="#14302c" font-size="11" font-weight="700">LED 1</text>
+<polyline points="800,274 800,300" fill="none" stroke="#222" stroke-width="3"/>
+<text x="816" y="228" text-anchor="start" fill="#c62f1c" font-size="15" font-weight="700">+</text>
+<text x="816" y="290" text-anchor="start" fill="#14302c" font-size="15" font-weight="700">−</text>
+<polyline points="880,210 880,230" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<circle cx="880" cy="252" r="22" fill="#f2a516" stroke="#12403a" stroke-width="2"/>
+<text x="880" y="257" text-anchor="middle" fill="#14302c" font-size="11" font-weight="700">LED 2</text>
+<polyline points="880,274 880,300" fill="none" stroke="#222" stroke-width="3"/>
+<text x="896" y="228" text-anchor="start" fill="#c62f1c" font-size="15" font-weight="700">+</text>
+<text x="896" y="290" text-anchor="start" fill="#14302c" font-size="15" font-weight="700">−</text>
+<polyline points="800,300 880,300" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="840,300 840,370" fill="none" stroke="#222" stroke-width="3"/>
+<text x="848" y="350" text-anchor="start" fill="#14302c" font-size="13">Collector</text>
+<rect x="785" y="370" width="110" height="60" rx="8" fill="#edf2ee" stroke="#12403a" stroke-width="2"/>
+<text x="840.0" y="398.0" text-anchor="middle" fill="#14302c" font-size="15" font-weight="700">2N2222</text>
+<text x="840.0" y="418.0" text-anchor="middle" fill="#4c655f" font-size="13">transistor</text>
+<polyline points="840,430 840,640" fill="none" stroke="#222" stroke-width="3"/>
+<circle cx="840" cy="640" r="5" fill="#222"/>
+<text x="848" y="448" text-anchor="start" fill="#14302c" font-size="13">Emitter</text>
+<polyline points="690,400 715,400" fill="none" stroke="#b0269b" stroke-width="3"/>
+<rect x="715" y="388" width="40" height="24" rx="8" fill="#edf2ee" stroke="#12403a" stroke-width="2"/>
+<text x="735" y="405" text-anchor="middle" fill="#14302c" font-size="15" font-weight="700">1k</text>
+<polyline points="755,400 785,400" fill="none" stroke="#b0269b" stroke-width="3"/>
+<text x="696" y="378" text-anchor="start" fill="#14302c" font-size="13" font-weight="700">GPIO25</text>
+<text x="776" y="366" text-anchor="end" fill="#14302c" font-size="13">Base</text>
+<circle cx="768" cy="400" r="5" fill="#b0269b"/>
+<polyline points="768,400 768,500" fill="none" stroke="#b0269b" stroke-width="3"/>
+<rect x="748" y="500" width="40" height="24" rx="8" fill="#edf2ee" stroke="#12403a" stroke-width="2"/>
+<text x="768" y="517" text-anchor="middle" fill="#14302c" font-size="15" font-weight="700">10k</text>
+<polyline points="768,524 768,640" fill="none" stroke="#222" stroke-width="3"/>
+<circle cx="768" cy="640" r="5" fill="#222"/>
+<rect x="1010" y="250" width="170" height="170" rx="8" fill="#edf2ee" stroke="#12403a" stroke-width="2"/>
+<text x="1095.0" y="333.0" text-anchor="middle" fill="#14302c" font-size="15" font-weight="700">ESP32-CAM</text>
+<text x="1095.0" y="353.0" text-anchor="middle" fill="#4c655f" font-size="13">WiFi video only</text>
+<polyline points="1060,110 1060,250" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<circle cx="1060" cy="110" r="5" fill="#c62f1c"/>
+<text x="1068" y="244" text-anchor="start" fill="#14302c" font-size="15" font-weight="700">5V</text>
+<polyline points="1060,420 1060,640" fill="none" stroke="#222" stroke-width="3"/>
+<circle cx="1060" cy="640" r="5" fill="#222"/>
+<text x="1068" y="438" text-anchor="start" fill="#14302c" font-size="15" font-weight="700">GND</text>
+<polyline points="1130,110 1130,160" fill="none" stroke="#c62f1c" stroke-width="3"/>
+<circle cx="1130" cy="110" r="5" fill="#c62f1c"/>
+<polyline points="1114,160 1146,160" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="1114,170 1146,170" fill="none" stroke="#222" stroke-width="3"/>
+<polyline points="1130,170 1130,190" fill="none" stroke="#222" stroke-width="3"/>
+<text x="1152" y="170" text-anchor="start" fill="#14302c" font-size="13">470 µF</text>
+<text x="1152" y="186" text-anchor="start" fill="#14302c" font-size="13">to GND</text>
+<text x="1074" y="490" text-anchor="start" fill="#14302c" font-size="13">No signal wires:</text>
+<text x="1074" y="507" text-anchor="start" fill="#14302c" font-size="13">it uses the arm's WiFi</text>
+<text x="30" y="700" text-anchor="start" fill="#c62f1c" font-size="15" font-weight="700">Do not connect USB while the 5 V supply is on. Set the supply to 5.0 V: 6 V would damage the LEDs and the ESP32-CAM.</text>
+</svg>

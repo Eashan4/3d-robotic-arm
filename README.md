@@ -1,6 +1,6 @@
 # 3D Robotic Arm
 
-A 4-degree-of-freedom pick-and-place robotic arm built from 3D-printed parts and four MG90S micro servos. An ESP32 serves a web page over WiFi for controlling the arm, saving calibration, and running a pick-and-place sequence, with two IR sensors and a 16x2 LCD for status.
+A 4-degree-of-freedom pick-and-place robotic arm built from 3D-printed parts and four MG90S micro servos. An ESP32 creates its own WiFi network and serves a web page for controlling the arm, saving calibration, and running a pick-and-place sequence, with two IR sensors and a 16x2 LCD for status.
 
 ## Hardware
 
@@ -10,10 +10,12 @@ A 4-degree-of-freedom pick-and-place robotic arm built from 3D-printed parts and
 - 2x IR obstacle sensors (FC-51 style, active LOW)
 - 16x2 I2C LCD (PCF8574 backpack, address 0x27 or 0x3F)
 - Optional: ESP32-CAM running the companion camera firmware, and two LEDs on the claw tips
-- External 5-6 V supply, at least 2 A, with a 470-1000 uF capacitor across V+/GND
+- Regulated 5 V supply, 5 A recommended, with an on/off switch and a 470-1000 uF capacitor across V+/GND
 - 3D-printed parts: see `models/` (STL files and the original model page)
 
 ## Wiring
+
+![Wiring diagram](docs/wiring.svg)
 
 | Part | Connection |
 |------|------------|
@@ -21,7 +23,7 @@ A 4-degree-of-freedom pick-and-place robotic arm built from 3D-printed parts and
 | IR sensor 1 (in front of base) | OUT to GPIO27, VCC to 3V3, GND to GND |
 | IR sensor 2 | OUT to GPIO26, VCC to 3V3, GND to GND |
 | 16x2 I2C LCD | SDA to GPIO21, SCL to GPIO22 (same bus as PCA9685), VCC to 5V (VIN), GND to GND |
-| ESP32-CAM (optional) | U0T to GPIO16, GND to GND, 5V to a 5 V supply |
+| ESP32-CAM (optional) | 5V to the 5 V supply, GND to GND. No signal wires: it joins the arm's WiFi |
 | Claw LEDs (optional) | GPIO25 switches them through a transistor, see below |
 
 ### Claw LEDs
@@ -43,15 +45,15 @@ Measure the voltage across the LEDs before connecting them. Do not use a 6 V ser
 
 1. In the Arduino IDE (or arduino-cli) install the ESP32 board package and the libraries "Adafruit PWM Servo Driver Library" and "LiquidCrystal I2C".
 2. Open `robotic_arm/robotic_arm.ino` (`page.h`, the web page, must stay beside it).
-3. **Replace the demo WiFi credentials.** The firmware ships with `WIFI_SSID = "RoboticArm-Demo"` and `WIFI_PASS = "demo-password-123"`. Change them to your own 2.4 GHz network or phone hotspot before flashing, and do not commit your real credentials.
+3. Copy `robotic_arm/secrets.example.h` to `robotic_arm/secrets.h` and choose a WiFi name and password (8 characters or more). `secrets.h` is git-ignored. Use the same two lines in the ESP32-CAM project.
 4. Flash the ESP32 and open the Serial Monitor at 115200 baud.
 
 ## Usage
 
-- Open the IP address printed in the Serial Monitor, or `http://robotarm.local`.
+- Join the arm's WiFi network and open `http://192.168.4.1`.
 - Move each joint from the page, adjust the speed slider, and run the pick-and-place sequence.
 - With the ESP32-CAM connected, the page shows live video, picture quality buttons and a claw light slider.
-- The CONFIG section sets per-servo limits, home angle, direction and pulse width. It is saved in flash and can be reset.
+- The Arm setup section sets per-servo limits, home angle, direction and pulse width. It is saved in flash and can be reset.
 - The LCD shows status and the two IR sensors report object presence.
 
 ## Credits
