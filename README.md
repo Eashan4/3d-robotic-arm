@@ -9,7 +9,7 @@ A 4-degree-of-freedom pick-and-place robotic arm built from 3D-printed parts and
 - 4x MG90S micro servos (CH0 base, CH1 shoulder, CH2 elbow, CH3 gripper)
 - 2x IR obstacle sensors (FC-51 style, active LOW)
 - 16x2 I2C LCD (PCF8574 backpack, address 0x27 or 0x3F)
-- Optional: ESP32-CAM running the companion camera firmware, and two LEDs on the claw tips
+- Optional: ESP32-CAM running the companion camera firmware, and two LEDs on the claw tips with a 5 V single-channel relay module and a 1N4007 diode
 - Regulated 5 V supply, 5 A recommended, with an on/off switch and a 470-1000 uF capacitor across V+/GND
 - 3D-printed parts: see `models/` (STL files and the original model page)
 
@@ -24,16 +24,21 @@ A 4-degree-of-freedom pick-and-place robotic arm built from 3D-printed parts and
 | IR sensor 2 | OUT to GPIO26, VCC to 3V3, GND to GND |
 | 16x2 I2C LCD | SDA to GPIO21, SCL to GPIO22 (same bus as PCA9685), VCC to 5V (VIN), GND to GND |
 | ESP32-CAM (optional) | 5V to the 5 V supply, GND to GND. No wire to the ESP32: it joins the arm's WiFi |
-| Claw LEDs (optional) | GPIO13 on the ESP32-CAM, see below |
+| Relay module for the claw LEDs (optional) | IN to GPIO25, VCC to 5 V, GND to GND, contacts as below |
 
 ### Claw LEDs
 
+For LED modules that light at 3.7 V and must stay below 4.5 V, powered from a regulated 5.0 V supply:
+
 ```
-ESP32-CAM GPIO13 -- 47 ohm -- LED 1 (+)     LED 1 (-) -- GND
-                 `-- 47 ohm -- LED 2 (+)     LED 2 (-) -- GND
+5.0 V --|>|-- relay COM          1N4007 diode drops about 0.7 V, leaving about 4.3 V
+relay NO -- LED 1 (+) and LED 2 (+)
+LED 1 (-) and LED 2 (-) -- GND
 ```
 
-The pin supplies 3.3 V and should stay below 20 mA in total, which suits two small white LEDs. Brighter LEDs or LED modules that draw more need a transistor and the 5 V supply. The LEDs may glow briefly at power-on. Opening the claw spreads the two beams.
+Use a 5 V single-channel relay module whose input works from 3.3 V, with its trigger jumper on H (high). For a low-trigger module set `RELAY_ACTIVE_LOW` to `true` in the sketch. Never drive a bare relay coil from an ESP32 pin.
+
+Measure the voltage across the LEDs before connecting them. Do not use a 6 V supply here. Bare LEDs without a built-in resistor also need their own series resistor. The light switch is on the web page, and opening the claw spreads the two beams.
 
 `docs/Robotic_Arm_Hardware_Beginner_Guide.pdf` is an introduction to the components.
 
