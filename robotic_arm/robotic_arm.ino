@@ -11,6 +11,8 @@
 //         IR obstacle sensor #2: VCC->3V3, GND->GND, OUT->GPIO26.
 //         16x2 I2C LCD (PCF8574 backpack, addr 0x27 or 0x3F): SDA->GPIO21, SCL->GPIO22 (same bus as the PCA9685),
 //         VCC->5V (VIN pin), GND->GND.
+//         ESP32-CAM: U0T (GPIO1)->GPIO16, GND->GND. It sends its IP here; video goes directly to the browser.
+//         Claw LEDs: GPIO25 -> 1k -> base of an NPN transistor that switches the LEDs' negative side (see README).
 
 #include <WiFi.h>
 #include <WebServer.h>
@@ -28,6 +30,9 @@ const uint32_t OSC_HZ = 25000000;           // PCA9685 oscillator; tune 25-27 MH
 const int N = 4;
 const int IR_PINS[2] = {27, 26};            // IR sensor #1, #2 OUT pins
 const bool IR_ACTIVE_LOW = true;            // most IR modules (FC-51 etc.) pull OUT LOW when an object is seen
+
+const int CAM_RX = 16;                      // "CAM <ip>" lines from the ESP32-CAM
+const int LIGHT_PIN = 25;                   // claw LEDs, PWM through a transistor
 
 // Position config, editable from the page's CONFIG section and saved in flash.
 struct Cfg {
@@ -129,6 +134,22 @@ void update() {
   }
 }
 
+// ESP32-CAM link: remember the address it announces every 2 s.
+String camIp;
+uint32_t camSeen = 0;
+void camUpdate() {
+  static char line[32];
+  static uint8_t n = 0;
+  while (Serial2.available()) {
+    char c = Serial2.read();
+    if (c != '\n') { if (n < sizeof(line) - 1) line[n++] = c; continue; }
+    while (n && line[n - 1] == '\r') n--;
+    line[n] = 0; n = 0;
+    IPAddress ip;
+    if (!strncmp(line, "CAM ", 4) && ip.fromString(line + 4)) { camIp = ip.toString(); camSeen = millis(); }
+  }
+}
+
 // Join the hotspot, print the IP when connected, retry if the link drops.
 void wifiKeepAlive() {
   static bool up = false;
@@ -202,6 +223,9 @@ void handleCfgSet() {
 void setup() {
   Serial.begin(115200);
   for (int i = 0; i < 2; i++) pinMode(IR_PINS[i], IR_ACTIVE_LOW ? INPUT_PULLUP : INPUT_PULLDOWN);
+  Serial2.begin(115200, SERIAL_8N1, CAM_RX, -1);
+  ledcAttach(LIGHT_PIN, 20000, 8);       // 20 kHz: no flicker bands in the video
+  ledcWrite(LIGHT_PIN, 0);
   cfgLoad();
   pca.begin();                 // starts I2C on the default pins: SDA=21, SCL=22
   Wire.beginTransmission(LCD_ADDR);
@@ -232,6 +256,8 @@ void setup() {
   server.on("/cfgset", handleCfgSet);
   server.on("/cfgreset", []() { cfgDefaults(); cfgSave(); applyServos(); server.send(200, "text/plain", "ok"); });
   server.on("/spd", []() { dps = constrain(server.arg("v").toFloat(), 20.0f, 400.0f); server.send(200, "text/plain", "ok"); });
+  server.on("/cam", []() { server.send(200, "text/plain", camSeen && millis() - camSeen < 10000 ? camIp : String()); });
+  server.on("/light", []() { ledcWrite(LIGHT_PIN, constrain(server.arg("v").toInt(), 0L, 255L)); server.send(200, "text/plain", "ok"); });
   server.begin();
 }
 
@@ -239,6 +265,7 @@ void loop() {
   server.handleClient();
   update();
   irUpdate();
+  camUpdate();
   lcdUpdate();
   wifiKeepAlive();
 }
