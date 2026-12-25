@@ -12,7 +12,7 @@
 //         16x2 I2C LCD (PCF8574 backpack, addr 0x27 or 0x3F): SDA->GPIO21, SCL->GPIO22 (same bus as the PCA9685),
 //         VCC->5V (VIN pin), GND->GND.
 //         ESP32-CAM: power only (5V, GND). It joins this WiFi as 192.168.4.2 and the browser loads video from there.
-//         Claw LEDs: powered from the ESP32-CAM's 5V pin (see README).
+//         Claw LEDs: both on GPIO13 of the ESP32-CAM (see README).
 
 #include <WiFi.h>
 #include <WebServer.h>

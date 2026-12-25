@@ -46,6 +46,7 @@ summary{margin:0;cursor:pointer;padding:6px 0}
 .pad i{position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19%;border-radius:50%;background:var(--teal);border:3px solid #fff;box-shadow:0 0 0 2px var(--deep)}
 .pad i.act{background:var(--amber)}
 body[data-m=joy] #L2,body[data-m=btn] #L1{display:none}
+#lb{width:100%;margin-top:10px}#lb.on{background:var(--amber);border-color:var(--amber)}
 #cards{margin-top:10px}
 .card{display:flex;align-items:center;gap:8px;padding:5px 0}
 .card .cn{flex:1;font-weight:600}.card .av{width:56px;text-align:right;font-size:20px;font-weight:700}
@@ -78,8 +79,9 @@ dd.hit{color:#8a4b00}
 <main>
 <div id=view><img id=cam alt="Live view from the arm camera"><div id=cs role=status>Starting camera</div></div>
 
-<section aria-label="Camera quality">
+<section aria-label="Camera and light">
  <div class=seg id=q><button data-q=qvga>Smooth</button><button data-q=vga>Normal</button><button data-q=svga>Sharp</button><button data-q=uxga>Max</button></div>
+ <button id=lb aria-pressed=false onclick=lampSet(+!lit)>Light off</button>
 </section>
 
 <section aria-label="Move the arm">
@@ -96,7 +98,7 @@ dd.hit{color:#8a4b00}
 <section id=pose aria-label="Arm position">
  <svg id=fig viewBox="0 0 150 130" aria-hidden=true>
   <path d="M8 118H142" stroke="#b3c1ba" stroke-width=2 />
-  <g id=beam fill="#f2a516" opacity=.55></g>
+  <g id=beam fill="#f2a516" opacity=0></g>
   <path d="M52 118v-12h36v12z" fill="#12403a"/><path id=dial stroke="#f2a516" stroke-width=3 stroke-linecap=round />
   <g fill=none stroke-linecap=round><path id=k1 stroke="#0f6457" stroke-width=11 /><path id=k2 stroke="#0f6457" stroke-width=8 /><path id=k3 stroke="#14302c" stroke-width=3.5 /></g>
   <g fill="#edf2ee" stroke="#12403a" stroke-width=2><circle id=j1 r=4 /><circle id=j2 r=4 /></g>
@@ -200,12 +202,14 @@ $("spd").oninput=e=>spd=+e.target.value;
 $("spd").onchange=()=>quiet(api("/spd?v="+spd*2));
 
 // ---- camera: video comes straight from the camera board, not through this page's server ----
-const cam=$("cam");let boot="",fails=0;
+const cam=$("cam");let boot="",fails=0,lit=false;
+function lampShow(v){lit=!!v;$("lb").textContent=lit?"Light on":"Light off";$("lb").className=lit?"on":"";$("lb").setAttribute("aria-pressed",lit);$("beam").setAttribute("opacity",lit?.6:0)}
+const lampSet=v=>quiet(get("http://"+CAM+"/light?v="+v,3000).then(()=>lampShow(v)));   // LEDs are on the camera board
 function video(on){if(on){cam.src="http://"+CAM+":81/stream?"+Date.now();$("cs").textContent=""}else{boot="";cam.removeAttribute("src")}}
 async function camPoll(){
-  if(!document.hidden)try{const[id,size]=(await get("http://"+CAM+"/info",2500)).split(",");fails=0;
+  if(!document.hidden)try{const[id,size,lamp]=(await get("http://"+CAM+"/info",2500)).split(",");fails=0;
     pick("[data-q]",document.querySelector("[data-q='"+size+"']"));
-    if(id!=boot){boot=id;video(1)}}
+    lampShow(+lamp);if(id!=boot){boot=id;video(1)}}
   catch(e){if(++fails>1){video(0);$("cs").textContent="No camera yet. Check that the camera board has power. It reconnects by itself."}}
   setTimeout(camPoll,2000)}
 cam.onerror=()=>{if(cam.hasAttribute("src")){video(0);$("cs").textContent="Reconnecting to camera"}};
