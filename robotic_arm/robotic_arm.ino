@@ -1,8 +1,8 @@
 // ESP32 + PCA9685 + 4x MG90S pick-and-place arm, controlled from a web page.
-// The ESP32 JOINS your phone hotspot (it does not create its own WiFi).
-// Libraries: "Adafruit PWM Servo Driver Library", "LiquidCrystal I2C" (Frank de Brabander). WiFi/WebServer/Wire/Preferences/ESPmDNS ship with the ESP32 core.
+// The ESP32 creates its own WiFi network; the phone and the ESP32-CAM both join it.
+// Libraries: "Adafruit PWM Servo Driver Library", "LiquidCrystal I2C" (Frank de Brabander). WiFi/WebServer/Wire/Preferences ship with the ESP32 core.
 //
-// Open the page at the IP printed in Serial Monitor (115200 baud), or http://robotarm.local
+// Join that WiFi, then open http://192.168.4.1
 //
 // Wiring: PCA9685 SDA->GPIO21, SCL->GPIO22, VCC->3V3, GND->GND (common with servo supply),
 //         V+ -> external 5-6V >=2A (add a 470-1000uF cap across V+/GND).
@@ -11,27 +11,28 @@
 //         IR obstacle sensor #2: VCC->3V3, GND->GND, OUT->GPIO26.
 //         16x2 I2C LCD (PCF8574 backpack, addr 0x27 or 0x3F): SDA->GPIO21, SCL->GPIO22 (same bus as the PCA9685),
 //         VCC->5V (VIN pin), GND->GND.
-//         ESP32-CAM: U0T (GPIO1)->GPIO16, GND->GND. It sends its IP here; video goes directly to the browser.
+//         ESP32-CAM: power only (5V, GND). It joins this WiFi as 192.168.4.2 and the browser loads video from there.
 //         Claw LEDs: GPIO25 -> 1k -> base of an NPN transistor that switches the LEDs' negative side (see README).
 
 #include <WiFi.h>
 #include <WebServer.h>
-#include <ESPmDNS.h>
 #include <Preferences.h>
 #include <Wire.h>
 #include <Adafruit_PWMServoDriver.h>
 #include <LiquidCrystal_I2C.h>
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#include "secrets.example.h"
+#endif
 
 // ---- config ----
-const char *WIFI_SSID = "RoboticArm-Demo";           // your phone hotspot (must be 2.4 GHz)
-const char *WIFI_PASS = "demo-password-123";
-const char *HOSTNAME = "robotarm";          // -> http://robotarm.local
+const int WIFI_CHANNEL = 1;                 // 1 or 11. Not 6: the camera's 20 MHz clock jams it
 const uint32_t OSC_HZ = 25000000;           // PCA9685 oscillator; tune 25-27 MHz if angles are off
 const int N = 4;
 const int IR_PINS[2] = {27, 26};            // IR sensor #1, #2 OUT pins
 const bool IR_ACTIVE_LOW = true;            // most IR modules (FC-51 etc.) pull OUT LOW when an object is seen
 
-const int CAM_RX = 16;                      // "CAM <ip>" lines from the ESP32-CAM
 const int LIGHT_PIN = 25;                   // claw LEDs, PWM through a transistor
 
 // Position config, editable from the page's CONFIG section and saved in flash.
@@ -75,6 +76,8 @@ void drive(int ch, float deg) {
 }
 
 void applyServos() { for (int i = 0; i < N; i++) drive(i, cur[i]); }   // after a config change: apply on/off
+
+uint8_t light = 0;                          // claw LED brightness, 0-255
 
 bool moving() {
   for (int i = 0; i < N; i++) if (fabsf(tgt[i] - cur[i]) > 0.01f) return true;
@@ -134,39 +137,6 @@ void update() {
   }
 }
 
-// ESP32-CAM link: remember the address it announces every 2 s.
-String camIp;
-uint32_t camSeen = 0;
-void camUpdate() {
-  static char line[32];
-  static uint8_t n = 0;
-  while (Serial2.available()) {
-    char c = Serial2.read();
-    if (c != '\n') { if (n < sizeof(line) - 1) line[n++] = c; continue; }
-    while (n && line[n - 1] == '\r') n--;
-    line[n] = 0; n = 0;
-    IPAddress ip;
-    if (!strncmp(line, "CAM ", 4) && ip.fromString(line + 4)) { camIp = ip.toString(); camSeen = millis(); }
-  }
-}
-
-// Join the hotspot, print the IP when connected, retry if the link drops.
-void wifiKeepAlive() {
-  static bool up = false;
-  static uint32_t lastTry = 0;
-  bool now = WiFi.status() == WL_CONNECTED;
-  if (now && !up) {
-    Serial.print("Connected. Open http://"); Serial.print(WiFi.localIP());
-    Serial.print("  or  http://"); Serial.print(HOSTNAME); Serial.println(".local");
-    MDNS.end();
-    MDNS.begin(HOSTNAME);
-    MDNS.addService("http", "tcp", 80);
-  }
-  if (!now && up) Serial.println("WiFi lost, retrying...");
-  if (!now && millis() - lastTry > 10000) { lastTry = millis(); WiFi.reconnect(); }
-  up = now;
-}
-
 #include "page.h"   // the web page (HTML/JS)
 
 void handlePose() {
@@ -181,7 +151,8 @@ void handleState() {
   String s = moving() ? "1" : "0";
   for (int i = 0; i < N; i++) s += "," + String(tgt[i], 1);
   s += irHit[0] ? ",1" : ",0";
-  s += irHit[1] ? ",1" : ",0";   // "moving,base,shoulder,elbow,claw,ir1,ir2"
+  s += irHit[1] ? ",1," : ",0,";
+  s += light;                    // "moving,base,shoulder,elbow,claw,ir1,ir2,light"
   server.send(200, "text/plain", s);
 }
 
@@ -197,7 +168,8 @@ void handleCfg() {
 
 void handleCfgSet() {
   float v[22];
-  const char *p = server.arg("c").c_str();
+  String arg = server.arg("c");  // keep the text alive while parsing
+  const char *p = arg.c_str();
   for (int n = 0; n < 22; n++) {
     char *e;
     v[n] = strtof(p, &e);
@@ -223,7 +195,6 @@ void handleCfgSet() {
 void setup() {
   Serial.begin(115200);
   for (int i = 0; i < 2; i++) pinMode(IR_PINS[i], IR_ACTIVE_LOW ? INPUT_PULLUP : INPUT_PULLDOWN);
-  Serial2.begin(115200, SERIAL_8N1, CAM_RX, -1);
   ledcAttach(LIGHT_PIN, 20000, 8);       // 20 kHz: no flicker bands in the video
   ledcWrite(LIGHT_PIN, 0);
   cfgLoad();
@@ -242,12 +213,12 @@ void setup() {
     delay(150);
   }
 
-  WiFi.mode(WIFI_STA);
-  WiFi.setHostname(HOSTNAME);
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  WiFi.mode(WIFI_AP);
+  IPAddress ip(192, 168, 4, 1);
+  WiFi.softAPConfig(ip, ip, IPAddress(255, 255, 255, 0), IPAddress(192, 168, 4, 10));  // phones get .10 and up; .2 is the camera
+  bool ap = WiFi.softAP(WIFI_SSID, WIFI_PASS, WIFI_CHANNEL);
   WiFi.setSleep(false);          // lower latency
-  Serial.print("Joining hotspot "); Serial.println(WIFI_SSID);
+  Serial.printf("WiFi %s: %s, open http://192.168.4.1\n", ap ? "ready" : "FAILED", WIFI_SSID);
 
   server.on("/", []() { server.send_P(200, "text/html", PAGE); });
   server.on("/p", handlePose);
@@ -256,8 +227,12 @@ void setup() {
   server.on("/cfgset", handleCfgSet);
   server.on("/cfgreset", []() { cfgDefaults(); cfgSave(); applyServos(); server.send(200, "text/plain", "ok"); });
   server.on("/spd", []() { dps = constrain(server.arg("v").toFloat(), 20.0f, 400.0f); server.send(200, "text/plain", "ok"); });
-  server.on("/cam", []() { server.send(200, "text/plain", camSeen && millis() - camSeen < 10000 ? camIp : String()); });
-  server.on("/light", []() { ledcWrite(LIGHT_PIN, constrain(server.arg("v").toInt(), 0L, 255L)); server.send(200, "text/plain", "ok"); });
+  server.on("/light", []() {
+    light = constrain(server.arg("v").toInt(), 0L, 255L);
+    ledcWrite(LIGHT_PIN, light);
+    server.send(200, "text/plain", "ok");
+  });
+  server.on("/stop", []() { for (int i = 0; i < N; i++) tgt[i] = cur[i]; server.send(200, "text/plain", "ok"); });
   server.begin();
 }
 
@@ -265,7 +240,5 @@ void loop() {
   server.handleClient();
   update();
   irUpdate();
-  camUpdate();
   lcdUpdate();
-  wifiKeepAlive();
 }

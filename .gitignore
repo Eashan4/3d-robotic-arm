@@ -19,3 +19,6 @@ LLL_Report_Format.docx
 Robotic_Arm_LLL_Report.*
 Robotic_Arm_One_Page_Writeup.*
 image.png
+
+# Real WiFi name and password
+secrets.h
