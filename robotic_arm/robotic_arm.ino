@@ -12,7 +12,7 @@
 //         16x2 I2C LCD (PCF8574 backpack, addr 0x27 or 0x3F): SDA->GPIO21, SCL->GPIO22 (same bus as the PCA9685),
 //         VCC->5V (VIN pin), GND->GND.
 //         ESP32-CAM: power only (5V, GND). It joins this WiFi as 192.168.4.2 and the browser loads video from there.
-//         Claw LEDs: relay module IN->GPIO25, VCC->5V, GND->GND. Its COM/NO contacts switch the LEDs (see README).
+//         Claw LEDs: powered from the ESP32-CAM's 5V pin (see README).
 
 #include <WiFi.h>
 #include <WebServer.h>
@@ -33,8 +33,6 @@ const int N = 4;
 const int IR_PINS[2] = {27, 26};            // IR sensor #1, #2 OUT pins
 const bool IR_ACTIVE_LOW = true;            // most IR modules (FC-51 etc.) pull OUT LOW when an object is seen
 
-const int LIGHT_PIN = 25;                   // relay module IN, switches the claw LEDs
-const bool RELAY_ACTIVE_LOW = false;        // true if your relay clicks on when the page says the light is off
 
 // Position config, editable from the page's CONFIG section and saved in flash.
 struct Cfg {
@@ -77,12 +75,6 @@ void drive(int ch, float deg) {
 }
 
 void applyServos() { for (int i = 0; i < N; i++) drive(i, cur[i]); }   // after a config change: apply on/off
-
-bool light = false;                         // claw LEDs on/off
-void setLight(bool on) {
-  light = on;
-  digitalWrite(LIGHT_PIN, on == RELAY_ACTIVE_LOW ? LOW : HIGH);
-}
 
 bool moving() {
   for (int i = 0; i < N; i++) if (fabsf(tgt[i] - cur[i]) > 0.01f) return true;
@@ -156,8 +148,7 @@ void handleState() {
   String s = moving() ? "1" : "0";
   for (int i = 0; i < N; i++) s += "," + String(tgt[i], 1);
   s += irHit[0] ? ",1" : ",0";
-  s += irHit[1] ? ",1," : ",0,";
-  s += light ? "1" : "0";                    // "moving,base,shoulder,elbow,claw,ir1,ir2,light"
+  s += irHit[1] ? ",1" : ",0";   // "moving,base,shoulder,elbow,claw,ir1,ir2"
   server.send(200, "text/plain", s);
 }
 
@@ -200,9 +191,6 @@ void handleCfgSet() {
 void setup() {
   Serial.begin(115200);
   for (int i = 0; i < 2; i++) pinMode(IR_PINS[i], IR_ACTIVE_LOW ? INPUT_PULLUP : INPUT_PULLDOWN);
-  setLight(false);
-  pinMode(LIGHT_PIN, OUTPUT);
-  setLight(false);
   cfgLoad();
   pca.begin();                 // starts I2C on the default pins: SDA=21, SCL=22
   Wire.beginTransmission(LCD_ADDR);
@@ -233,10 +221,6 @@ void setup() {
   server.on("/cfgset", handleCfgSet);
   server.on("/cfgreset", []() { cfgDefaults(); cfgSave(); applyServos(); server.send(200, "text/plain", "ok"); });
   server.on("/spd", []() { dps = constrain(server.arg("v").toFloat(), 20.0f, 400.0f); server.send(200, "text/plain", "ok"); });
-  server.on("/light", []() {
-    setLight(server.arg("v").toInt() > 0);
-    server.send(200, "text/plain", "ok");
-  });
   server.on("/stop", []() { for (int i = 0; i < N; i++) tgt[i] = cur[i]; server.send(200, "text/plain", "ok"); });
   server.begin();
 }

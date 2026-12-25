@@ -39,7 +39,6 @@ summary{margin:0;cursor:pointer;padding:6px 0}
 .b{display:flex;gap:8px}.b button{flex:1}
 .line{display:flex;align-items:center;gap:12px;margin-top:10px}
 .line>span:first-child{flex:none;width:58px;font-weight:600}
-#lb{flex:none;width:74px}#lb.on{background:var(--amber);border-color:var(--amber)}
 .pads{display:flex;justify-content:space-around;gap:16px;margin-top:14px}
 .padbox{text-align:center;font-size:14px;color:var(--soft)}
 .pad{width:min(40vw,168px);aspect-ratio:1;border-radius:50%;margin-bottom:6px;position:relative;touch-action:none;border:2px solid var(--deep);
@@ -79,9 +78,8 @@ dd.hit{color:#8a4b00}
 <main>
 <div id=view><img id=cam alt="Live view from the arm camera"><div id=cs role=status>Starting camera</div></div>
 
-<section aria-label="Camera and light">
+<section aria-label="Camera quality">
  <div class=seg id=q><button data-q=qvga>Smooth</button><button data-q=vga>Normal</button><button data-q=svga>Sharp</button><button data-q=uxga>Max</button></div>
- <div class=line><span id=ll>Light</span><button id=lb aria-pressed=false onclick=lamp()>Off</button></div>
 </section>
 
 <section aria-label="Move the arm">
@@ -98,7 +96,7 @@ dd.hit{color:#8a4b00}
 <section id=pose aria-label="Arm position">
  <svg id=fig viewBox="0 0 150 130" aria-hidden=true>
   <path d="M8 118H142" stroke="#b3c1ba" stroke-width=2 />
-  <g id=beam fill="#f2a516"></g>
+  <g id=beam fill="#f2a516" opacity=.55></g>
   <path d="M52 118v-12h36v12z" fill="#12403a"/><path id=dial stroke="#f2a516" stroke-width=3 stroke-linecap=round />
   <g fill=none stroke-linecap=round><path id=k1 stroke="#0f6457" stroke-width=11 /><path id=k2 stroke="#0f6457" stroke-width=8 /><path id=k3 stroke="#14302c" stroke-width=3.5 /></g>
   <g fill="#edf2ee" stroke="#12403a" stroke-width=2><circle id=j1 r=4 /><circle id=j2 r=4 /></g>
@@ -124,7 +122,7 @@ dd.hit{color:#8a4b00}
 const $=id=>document.getElementById(id),all=q=>document.querySelectorAll(q);
 const CAM="192.168.4.2",NAMES=["Base","Shoulder","Elbow","Claw"];
 let LO=[0,0,0,50],HI=[180,180,180,130],HOME=[90,90,90,130],REV=[0,0,0,0],EN=[1,1,1,1];   // replaced by the arm's saved setup
-let a=[...HOME],dirty=false,spd=90,step=5,playing=false,steps=[],lit=0;
+let a=[...HOME],dirty=false,spd=90,step=5,playing=false,steps=[];
 try{steps=JSON.parse(localStorage.steps||"[]")}catch(e){}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const get=(u,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal,cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.text()}).finally(()=>clearTimeout(t))};
@@ -143,7 +141,6 @@ function show(){
   const tip=k=>{const[m,n]=P(x2,y2,8,f+k*(30+o));return[...P(m,n,9,f+k*o*.4),m,n]},t=[tip(1),tip(-1)];
   $("k3").setAttribute("d",t.map(p=>"M"+x2+" "+y2+"L"+p[2]+" "+p[3]+"L"+p[0]+" "+p[1]).join(""));
   $("beam").innerHTML=t.map((p,i)=>{const d=f+(i?-1:1)*o*.4;return"<path d='M"+p[0]+" "+p[1]+"L"+P(p[0],p[1],46,d+9)+"L"+P(p[0],p[1],46,d-9)+"Z'/>"}).join("");
-  $("beam").style.opacity=lit?.65:0;
   const[u,w]=P(70,112,12,180-a[0]);line("dial",70,112,u,112);
   $("j1").setAttribute("cx",70);$("j1").setAttribute("cy",102);$("j2").setAttribute("cx",x1);$("j2").setAttribute("cy",y1)}
 
@@ -156,10 +153,10 @@ function bump(i,d){if(playing||!EN[i])return;a[i]=cl(a[i]+d,i);dirty=true}
 const sync=s=>{a=[1,2,3,4].map(i=>+s[i]);show()};
 function halt(){playing=false;dirty=false;quiet(api("/stop").then(poll).then(sync))}
 
-// state: "moving,base,shoulder,elbow,claw,ir1,ir2,light"
+// state: "moving,base,shoulder,elbow,claw,ir1,ir2"
 function poll(){return api("/st").then(t=>{const s=t.split(",");
   [5,6].forEach((k,i)=>{const h=s[k]=="1";$("ir"+i).className=h?"hit":"";$("ir"+i).textContent=h?"Object":"Clear"});
-  lampShow(+s[7]);return s})}
+  return s})}
 async function idle(){while(playing){await sleep(120);if((await poll())[0]=="0")return}}
 
 function mode(m){document.body.dataset.m=m;$("tj").classList.toggle("on",m=="joy");$("tb").classList.toggle("on",m=="btn");
@@ -201,11 +198,6 @@ let t0=performance.now(),last=0,busy=false;
   requestAnimationFrame(tick)})(t0);
 $("spd").oninput=e=>spd=+e.target.value;
 $("spd").onchange=()=>quiet(api("/spd?v="+spd*2));
-
-// ---- claw lights ----
-function lampShow(v){if(v==lit)return;lit=v;$("lb").textContent=v?"On":"Off";$("lb").classList.toggle("on",!!v);$("lb").setAttribute("aria-pressed",!!v);show()}
-const lampSet=v=>quiet(api("/light?v="+v).then(()=>lampShow(v)));
-const lamp=()=>lampSet(lit?0:1);
 
 // ---- camera: video comes straight from the camera board, not through this page's server ----
 const cam=$("cam");let boot="",fails=0;
