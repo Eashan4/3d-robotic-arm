@@ -24,20 +24,21 @@ A 4-degree-of-freedom pick-and-place robotic arm built from 3D-printed parts and
 | IR sensor 2 | OUT to GPIO26, VCC to 3V3, GND to GND |
 | 16x2 I2C LCD | SDA to GPIO21, SCL to GPIO22 (same bus as PCA9685), VCC to 5V (VIN), GND to GND |
 | ESP32-CAM (optional) | 5V to the 5 V supply, GND to GND. No signal wires: it joins the arm's WiFi |
-| Claw LEDs (optional) | GPIO25 switches them through a transistor, see below |
+| Relay module for the claw LEDs (optional) | IN to GPIO25, VCC to 5 V, GND to GND, contacts as below |
 
 ### Claw LEDs
 
 For LED modules that light at 3.7 V and must stay below 4.5 V, powered from a regulated 5.0 V supply:
 
 ```
-5.0 V --|>|-- LED 1 (+) and LED 2 (+)      1N4007 diode drops about 0.7 V, leaving about 4.3 V
-LED 1 (-) and LED 2 (-) -- collector, 2N2222 NPN transistor
-GPIO25 -- 1k -- base                       10k from base to GND keeps the LEDs off at boot
-emitter -- GND (common)
+5.0 V --|>|-- relay COM          1N4007 diode drops about 0.7 V, leaving about 4.3 V
+relay NO -- LED 1 (+) and LED 2 (+)
+LED 1 (-) and LED 2 (-) -- GND
 ```
 
-Measure the voltage across the LEDs before connecting them. Do not use a 6 V servo supply here. Bare LEDs without a built-in resistor also need their own series resistor. The brightness slider is on the web page, and opening the claw spreads the two beams.
+Use a 5 V single-channel relay module whose input works from 3.3 V, with its trigger jumper on H (high). For a low-trigger module set `RELAY_ACTIVE_LOW` to `true` in the sketch. Never drive a bare relay coil from an ESP32 pin.
+
+Measure the voltage across the LEDs before connecting them. Do not use a 6 V supply here. Bare LEDs without a built-in resistor also need their own series resistor. The light switch is on the web page, and opening the claw spreads the two beams.
 
 `docs/Robotic_Arm_Hardware_Beginner_Guide.pdf` is an introduction to the components.
 
@@ -52,7 +53,7 @@ Measure the voltage across the LEDs before connecting them. Do not use a 6 V ser
 
 - Join the arm's WiFi network and open `http://192.168.4.1`.
 - Move each joint from the page, adjust the speed slider, and run the pick-and-place sequence.
-- With the ESP32-CAM connected, the page shows live video, picture quality buttons and a claw light slider.
+- With the ESP32-CAM connected, the page shows live video, picture quality buttons and a claw light switch.
 - The Arm setup section sets per-servo limits, home angle, direction and pulse width. It is saved in flash and can be reset.
 - The LCD shows status and the two IR sensors report object presence.
 

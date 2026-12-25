@@ -40,7 +40,6 @@ summary{margin:0;cursor:pointer;padding:6px 0}
 .line{display:flex;align-items:center;gap:12px;margin-top:10px}
 .line>span:first-child{flex:none;width:58px;font-weight:600}
 #lb{flex:none;width:74px}#lb.on{background:var(--amber);border-color:var(--amber)}
-#light{accent-color:var(--amber)}
 .pads{display:flex;justify-content:space-around;gap:16px;margin-top:14px}
 .padbox{text-align:center;font-size:14px;color:var(--soft)}
 .pad{width:min(40vw,168px);aspect-ratio:1;border-radius:50%;margin-bottom:6px;position:relative;touch-action:none;border:2px solid var(--deep);
@@ -82,7 +81,7 @@ dd.hit{color:#8a4b00}
 
 <section aria-label="Camera and light">
  <div class=seg id=q><button data-q=qvga>Smooth</button><button data-q=vga>Normal</button><button data-q=svga>Sharp</button><button data-q=uxga>Max</button></div>
- <div class=line><span id=ll>Light</span><button id=lb aria-pressed=false onclick=lamp()>Off</button><input id=light type=range min=5 max=255 value=255 aria-label="Light brightness"></div>
+ <div class=line><span id=ll>Light</span><button id=lb aria-pressed=false onclick=lamp()>Off</button></div>
 </section>
 
 <section aria-label="Move the arm">
@@ -144,7 +143,7 @@ function show(){
   const tip=k=>{const[m,n]=P(x2,y2,8,f+k*(30+o));return[...P(m,n,9,f+k*o*.4),m,n]},t=[tip(1),tip(-1)];
   $("k3").setAttribute("d",t.map(p=>"M"+x2+" "+y2+"L"+p[2]+" "+p[3]+"L"+p[0]+" "+p[1]).join(""));
   $("beam").innerHTML=t.map((p,i)=>{const d=f+(i?-1:1)*o*.4;return"<path d='M"+p[0]+" "+p[1]+"L"+P(p[0],p[1],46,d+9)+"L"+P(p[0],p[1],46,d-9)+"Z'/>"}).join("");
-  $("beam").style.opacity=lit?.15+.5*lit/255:0;
+  $("beam").style.opacity=lit?.65:0;
   const[u,w]=P(70,112,12,180-a[0]);line("dial",70,112,u,112);
   $("j1").setAttribute("cx",70);$("j1").setAttribute("cy",102);$("j2").setAttribute("cx",x1);$("j2").setAttribute("cy",y1)}
 
@@ -160,7 +159,7 @@ function halt(){playing=false;dirty=false;quiet(api("/stop").then(poll).then(syn
 // state: "moving,base,shoulder,elbow,claw,ir1,ir2,light"
 function poll(){return api("/st").then(t=>{const s=t.split(",");
   [5,6].forEach((k,i)=>{const h=s[k]=="1";$("ir"+i).className=h?"hit":"";$("ir"+i).textContent=h?"Object":"Clear"});
-  if(document.activeElement!=$("light"))lampShow(+s[7]);return s})}
+  lampShow(+s[7]);return s})}
 async function idle(){while(playing){await sleep(120);if((await poll())[0]=="0")return}}
 
 function mode(m){document.body.dataset.m=m;$("tj").classList.toggle("on",m=="joy");$("tb").classList.toggle("on",m=="btn");
@@ -204,10 +203,9 @@ $("spd").oninput=e=>spd=+e.target.value;
 $("spd").onchange=()=>quiet(api("/spd?v="+spd*2));
 
 // ---- claw lights ----
-function lampShow(v){if(v==lit)return;lit=v;$("lb").textContent=v?"On":"Off";$("lb").classList.toggle("on",!!v);$("lb").setAttribute("aria-pressed",!!v);if(v)$("light").value=v;show()}
+function lampShow(v){if(v==lit)return;lit=v;$("lb").textContent=v?"On":"Off";$("lb").classList.toggle("on",!!v);$("lb").setAttribute("aria-pressed",!!v);show()}
 const lampSet=v=>quiet(api("/light?v="+v).then(()=>lampShow(v)));
-const lamp=()=>lampSet(lit?0:+$("light").value);
-$("light").onchange=e=>{lampSet(+e.target.value);e.target.blur()};
+const lamp=()=>lampSet(lit?0:1);
 
 // ---- camera: video comes straight from the camera board, not through this page's server ----
 const cam=$("cam");let boot="",fails=0;
